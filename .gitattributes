@@ -1,0 +1,20 @@
+* text=auto
+*.cs text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.meta text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.mat text eol=lf
+*.shader text eol=lf
+*.hlsl text eol=lf
+*.asmdef text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.fbx binary
+*.wav binary
+*.mp3 binary
+# UnityYAMLMerge is intentionally not configured: it requires a local Editor path.
