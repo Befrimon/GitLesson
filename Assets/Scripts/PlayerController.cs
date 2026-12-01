@@ -57,4 +57,13 @@ public sealed class PlayerController : MonoBehaviour
         _controller.enabled = true;
         _verticalSpeed = 0f;
     }
+
+    private void OnTriggerEnter(Collider collider)
+    {
+        if (collider.gameObject.CompareTag("Coin"))
+        {
+            StaticHolder.coins++;
+            Destroy(collider.gameObject);
+        }
+    }
 }
