@@ -57,4 +57,157 @@ public sealed class PlayerController : MonoBehaviour
         _controller.enabled = true;
         _verticalSpeed = 0f;
     }
+
+[RequireComponent(typeof(CharacterController))]
+public class AdvancedJumpController : MonoBehaviour
+{
+    [Header("Настройки движения")]
+    [SerializeField] private float moveSpeed = 6f;
+
+    [Header("Настройки прыжка")]
+    [SerializeField] private float jumpHeight = 2.5f;
+    [SerializeField] private float gravity = -25f;
+    [SerializeField] private float fallMultiplier = 2.2f;
+    [SerializeField] private float lowJumpMultiplier = 2.0f;
+
+    [Header("Улучшение отзывчивости (Game Feel)")]
+    [SerializeField] private float coyoteTime = 0.15f;
+    [SerializeField] private float jumpBufferTime = 0.15f;
+    [SerializeField] private int maxExtraJumps = 1; // 1 = двойной прыжок
+
+    [Header("Проверка земли")]
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private float groundDistance = 0.25f;
+    [SerializeField] private LayerMask groundMask;
+
+    private CharacterController controller;
+    private Vector3 velocity;
+    private bool isGrounded;
+
+    private float coyoteTimeCounter;
+    private float jumpBufferCounter;
+    private int extraJumpsLeft;
+
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+    }
+
+    private void Update()
+    {
+        CheckGround();
+        HandleTimers();
+        HandleMovement();
+        HandleJumpInput();
+        ApplyGravity();
+    }
+
+    private void CheckGround()
+    {
+        bool wasGrounded = isGrounded;
+        isGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, groundMask);
+
+        if (isGrounded)
+        {
+            coyoteTimeCounter = coyoteTime;
+            extraJumpsLeft = maxExtraJumps;
+
+            // Сбрасываем вертикальную скорость при приземлении
+            if (velocity.y < 0)
+            {
+                velocity.y = -2f;
+            }
+        }
+    }
+
+    private void HandleTimers()
+    {
+        if (!isGrounded)
+        {
+            coyoteTimeCounter -= Time.deltaTime;
+        }
+
+        if (Input.GetButtonDown("Jump"))
+        {
+            jumpBufferCounter = jumpBufferTime;
+        }
+        else
+        {
+            jumpBufferCounter -= Time.deltaTime;
+        }
+    }
+
+    private void HandleMovement()
+    {
+        float x = Input.GetAxis("Horizontal");
+        float z = Input.GetAxis("Vertical");
+
+        Vector3 move = transform.right * x + transform.forward * z;
+        if (move.magnitude > 1f)
+        {
+            move.Normalize();
+        }
+
+        controller.Move(move * moveSpeed * Time.deltaTime);
+    }
+
+    private void HandleJumpInput()
+    {
+        if (jumpBufferCounter > 0f)
+        {
+            // Обычный прыжок (с земли или с учетом Coyote Time)
+            if (coyoteTimeCounter > 0f)
+            {
+                PerformJump();
+                coyoteTimeCounter = 0f;
+                jumpBufferCounter = 0f;
+            }
+            // Дополнительный прыжок в воздухе (двойной прыжок)
+            else if (extraJumpsLeft > 0)
+            {
+                PerformJump();
+                extraJumpsLeft--;
+                jumpBufferCounter = 0f;
+            }
+        }
+    }
+
+    private void PerformJump()
+    {
+        // Физическая формула расчета начальной скорости для достижения точной высоты
+        velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+    }
+
+    private void ApplyGravity()
+    {
+        if (velocity.y < 0)
+        {
+            // Ускоренное падение
+            velocity.y += gravity * fallMultiplier * Time.deltaTime;
+        }
+        else if (velocity.y > 0 && !Input.GetButton("Jump"))
+        {
+            // Обрезка прыжка, если игрок рано отпустил кнопку
+            velocity.y += gravity * lowJumpMultiplier * Time.deltaTime;
+        }
+        else
+        {
+            // Стандартная гравитация при подъеме
+            velocity.y += gravity * Time.deltaTime;
+        }
+
+        controller.Move(velocity * Time.deltaTime);
+    }
+
+    // Отрисовка сферы проверки земли в редакторе
+    private void OnDrawGizmosSelected()
+    {
+        if (groundCheck != null)
+        {
+            Gizmos.color = isGrounded ? Color.green : Color.red;
+            Gizmos.DrawWireSphere(groundCheck.position, groundDistance);
+        }
+    }
+}
+
 }
